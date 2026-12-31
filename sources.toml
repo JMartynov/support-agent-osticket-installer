@@ -1,9 +1,10 @@
 # What goes into the package. The commits were tested together; change them on purpose.
 version = "0.1.0"
 python = "3.13"
+helpdesk = "osticket"
 
 [projects]
-support-agent-core = "15b7886e38947716213089bfe5a4fbe3bc3f4e2f"
+support-agent-core = "cd622eb1d123d2e54c1a644df8dcaf43691e09a4"
 adapter-osticket = "b3a75372c35d5165d1fab96c4b58129a6a230649"
 osticket-ai-bridge = "dd95683f319593458a0eef34c2ec712871441bcd"
 

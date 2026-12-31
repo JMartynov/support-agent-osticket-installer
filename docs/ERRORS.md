@@ -158,6 +158,7 @@ it goes on where it stopped. Or take everything back with `remove`.
 | **nothing is set up yet** | The program is installed, but not connected | `support-agent setup` |
 | **Claude Code is not installed**, or **The command 'claude' was not found** | The program works with Claude Code, but does not bring it | Install Claude Code, or use the extension in VS Code |
 | **saf.yaml is missing**, or **cannot be read** | Deleted, or a mistake while editing, often a wrong indent | `support-agent setup`. It writes the file again. Your last file stays next to it as `saf.yaml.before`. If the file is gone, you need a new connection code: `new-code` on the server |
+| **saf.yaml lacks a setting that the setup wrote** | Somebody deleted it. The number of the osTicket installation, for example, keeps the key away from another system | `support-agent setup` |
 | **policy.yaml** or **kill_switch.yaml is missing** | Deleted | `doctor --fix` writes the example again |
 | **… is no valid YAML** | A mistake while editing. The program does not overwrite your rules | Correct the file. Or delete it, then `doctor --fix` |
 | **The folder for Claude was changed** | Somebody edited its files | `doctor --fix` puts them back |

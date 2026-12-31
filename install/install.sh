@@ -145,8 +145,9 @@ packages_verify() { "$UV" pip check --python "$PY" && "$PY" -c 'import saf_setup
 
 start_ready() { packages_verify; }
 start_work() {
-  rm -rf "$APP/server" && cp -R "$HERE/server" "$APP/server" &&
-    cat >"$START" <<EOF && chmod 755 "$START"
+  # Only a helpdesk with a part for its server has this folder. Another one's stays as it is.
+  if [ -d "$HERE/server" ]; then rm -rf "$APP/server" && cp -R "$HERE/server" "$APP/server" || return 1; fi
+  cat >"$START" <<EOF && chmod 755 "$START"
 #!/bin/sh
 export SUPPORT_AGENT_HOME="$HOME_FOLDER" SUPPORT_AGENT_COMMAND="$START" SUPPORT_AGENT_SERVER_FILES="$APP/server"
 if ! [ -x "$PY" ] || ! [ -f "$APP/venv/lib/python@PYTHON@/site-packages/saf_setup/cli.py" ]; then
@@ -157,7 +158,7 @@ fi
 exec "$PY" -m saf_setup.cli "\$@"
 EOF
 }
-start_verify() { [ -f "$APP/server/setup.php" ] && "$START" --help; }
+start_verify() { { [ ! -d "$HERE/server" ] || [ -f "$APP/server/setup.php" ]; } && "$START" --help; }
 
 # ----------------------------------------------------------------
 
@@ -176,5 +177,5 @@ step packages "All packages are installed and fit together" "$NET"
 step start "The program starts" "Send the log to the person who gave you this package."
 "$UV" cache clean --quiet >>"$LOG" 2>&1
 say "" "Installed: $START"
-if [ "$mode" = --no-setup ]; then say "Next: $(shown "$START") setup"; exit 0; fi
-exec "$START" setup
+if [ "$mode" = --no-setup ]; then say "Next: $(shown "$START") setup --helpdesk @HELPDESK@"; exit 0; fi
+exec "$START" setup --helpdesk @HELPDESK@
