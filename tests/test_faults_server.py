@@ -370,3 +370,26 @@ def test_after_an_update_to_an_unknown_series_it_can_still_be_removed(world: Wor
 
     assert "osTicket 1.99.1 is not supported" in text and 'Only "remove" works here' in text
     assert counts(world) == ["0", "0", "0"]
+
+
+def test_an_instance_that_was_deleted_in_the_panel(world: World) -> None:
+    if world.system.version.startswith("1.16"):
+        pytest.skip("osTicket 1.16 has no instances")
+    works(run(world, INSTALL))
+    world.system.rows("DELETE FROM ost_plugin_instance")
+
+    found = problems(fails(run(world, CHECK)))
+    text = fails(run(world, f"php {SCRIPT} new-code --yes"))
+
+    assert any("Is there no instance?" in advice for advice in found.values()), found
+    assert "has no instance any more" in text and "Run: remove. After that: install" in text
+    works(run(world, f"php {SCRIPT} remove --yes"))
+
+
+def test_a_missing_main_file_is_not_called_switched_off(world: World) -> None:
+    works(run(world, INSTALL))
+    world.system.shell(f"rm {PLUGIN}/plugin.php")
+
+    assert "To repair or update them: install" in works(run(world, CHECK))
+    works(run(world, INSTALL))
+    works(run(world, CHECK))
