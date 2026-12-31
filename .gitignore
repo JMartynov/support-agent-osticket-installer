@@ -1,0 +1,10 @@
+# the built package, passwords of the test systems, files of the demo
+/dist/
+/clean/.run/
+/.demo/
+*.log
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

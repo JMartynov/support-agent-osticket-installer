@@ -1,0 +1,48 @@
+# Secret-scanning rules. Default gitleaks rules plus project-specific ones.
+title = "Support Agent Framework secret rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hubspot-private-app-token"
+description = "HubSpot private app token (pat-na1-… / pat-eu1-…)"
+regex = '''\bpat-(?:na|eu)\d+-[A-Za-z0-9]{8}(?:-[A-Za-z0-9]{4}){3}-[A-Za-z0-9]{12}\b'''
+keywords = ["pat-na", "pat-eu"]
+
+[[rules]]
+id = "llm-api-key"
+description = "OpenAI / Anthropic style API key (sk-…, sk-ant-…)"
+regex = '''\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}'''
+keywords = ["sk-"]
+
+[[rules]]
+id = "google-api-key"
+description = "Google API key"
+regex = '''\bAIza[0-9A-Za-z_-]{35}\b'''
+keywords = ["aiza"]
+
+[[rules]]
+id = "mongodb-uri-with-password"
+description = "MongoDB connection string with a non-placeholder password"
+regex = '''mongodb(?:\+srv)?://[^:\s/@]+:([^@\s]+)@'''
+secretGroup = 1
+keywords = ["mongodb"]
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''^(?:<[^>]*>|\$\{[^}]*\}|REPLACE_ME|\*+)$''']
+
+[[rules]]
+id = "private-key-block"
+description = "PEM private key"
+regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----'''
+keywords = ["private key"]
+
+# Test fakes: only a secret value that *starts with* FAKE_ (optionally after a short key prefix such
+# as sk- or pat-na1-) is allowed; FAKE_ elsewhere in a value does not help. No path condition here on
+# purpose: gitleaks skips whole files that match an allowlist path, which would leave tests/ unscanned.
+# The inline allow marker is limited to tests/ by scripts/check_repo_boundaries.py.
+[[allowlists]]
+description = "Explicit fake values"
+regexTarget = "secret"
+regexes = ['''^(?:[A-Za-z0-9]{1,6}-){0,2}FAKE_[A-Za-z0-9_!.-]*$''']

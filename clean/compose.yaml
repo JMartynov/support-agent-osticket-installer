@@ -1,0 +1,77 @@
+# An original osTicket without the plugin and without any setting of this project. Tests and demo only.
+# clean.py writes the variables, among them generated passwords, to clean/.run/.
+# osTicket and its database have no way to the internet; "gateway" passes one local port on.
+services:
+  osticket:
+    image: ${OST_IMAGE:?use clean/clean.py}
+    pull_policy: never
+    environment:
+      OST_WEB_PORT: ${OST_WEB_PORT}
+      OST_ADMIN_USER: admin1
+      OST_ADMIN_PASSWORD: ${OST_ADMIN_PASSWORD}
+      OST_DB_PASSWORD: ${OST_DB_PASSWORD}
+    tmpfs: ["/almost-full:size=5m"]  # for the test of a full disk
+    networks: [inside]
+    dns: [127.0.0.1]
+    depends_on:
+      db: {condition: service_healthy}
+      mailpit: {condition: service_healthy}
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 256
+  db:
+    image: ${OST_MARIADB_IMAGE}
+    environment:
+      MARIADB_DATABASE: osticket
+      MARIADB_USER: osticket
+      MARIADB_PASSWORD: ${OST_DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    tmpfs: [/var/lib/mysql]
+    networks: [inside]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      start_period: 60s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 256
+  mailpit:
+    image: ${OST_MAILPIT_IMAGE}
+    environment: {MP_DISABLE_VERSION_CHECK: "true"}
+    networks: [inside]
+    dns: [127.0.0.1]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 256m
+  gateway:
+    image: ${OST_IMAGE}
+    pull_policy: never
+    entrypoint: ["docker-php-entrypoint"]
+    command: ["apache2-foreground"]
+    # A test computer shares this container's network. It finds osTicket at the same address as
+    # this computer does, so the gateway also listens on the published port.
+    environment: {OST_WEB_PORT: "${OST_WEB_PORT}"}
+    ports: ["127.0.0.1:${OST_WEB_PORT}:80"]
+    volumes:
+      - {type: bind, source: ./gateway.conf, target: /etc/apache2/sites-enabled/000-default.conf, read_only: true}
+    networks: [inside, ports]
+    depends_on:
+      osticket: {condition: service_healthy}
+    healthcheck:
+      # Looks for the form, not the status: 1.16.6 sends its login page with status 422.
+      test: ["CMD-SHELL", "curl -sS http://127.0.0.1/scp/login.php | grep -q passwd"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+networks:
+  inside: {internal: true}
+  ports: {}

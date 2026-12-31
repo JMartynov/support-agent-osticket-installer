@@ -1,0 +1,126 @@
+name: ci
+
+# Builds the package once and installs exactly this package on Windows, macOS and Ubuntu.
+# No key of a helpdesk and no model is used. The runs with a real Claude are started by a person.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv run --frozen ruff check . && uv run --frozen ruff format --check . && uv run --frozen mypy
+      # The token is needed only while the four source projects are private. It is known to this
+      # one step and is written into no file.
+      - name: Build the package from the commits in sources.toml
+        env:
+          TOKEN: ${{ secrets.SOURCES_READ_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:$TOKEN@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0=https://github.com/
+          fi
+          uv run --frozen python build.py
+      - run: uv run --frozen python -m pytest -q
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  install:
+    needs: package
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist/
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      # On Windows the script for Linux and macOS would need Docker; the other two systems run it.
+      - name: Install, with each condition missing once
+        shell: bash
+        env:
+          FILE: ${{ matrix.system == 'windows-latest' && 'windows' || 'unix' }}
+        run: uv run --frozen python -m pytest -q -m installer "tests/test_install_$FILE.py"
+
+  osticket:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.18.5", "1.17.9", "1.18.1", "1.16.6"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Builds the images of the original osTicket. The package under test comes from the first job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/adapter-osticket
+          token: ${{ secrets.SOURCES_READ_TOKEN || github.token }}
+          path: sources/adapter-osticket
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/support-agent-core
+          token: ${{ secrets.SOURCES_READ_TOKEN || github.token }}
+          path: sources/support-agent-core
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/osticket-ai-bridge
+          token: ${{ secrets.SOURCES_READ_TOKEN || github.token }}
+          path: sources/osticket-ai-bridge
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist/
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - name: Build the original osTicket
+        working-directory: sources/adapter-osticket
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          uv sync --frozen
+          uv run python docker/stand.py up "$VERSION"
+          uv run python docker/stand.py down "$VERSION"
+      - name: Install into it, with each fault once
+        env:
+          VERSION: ${{ matrix.version }}
+        run: uv run --frozen python -m pytest -q -m clean --system "$VERSION"

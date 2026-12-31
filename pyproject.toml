@@ -1,0 +1,38 @@
+[project]
+name = "support-agent-osticket-installer"
+version = "0.1.0"
+description = "Builds and tests the installer that connects osTicket with Claude Code"
+requires-python = ">=3.11"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+src = [".", "clean", "tests"]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+# Only fixed programs with fixed arguments are started, and SQL is written in the tests.
+ignore = ["S101", "S603", "S607", "S608"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["build.py", "demo.py", "clean", "tests"]
+mypy_path = ["clean", "tests", "."]
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "clean", "tests"]
+addopts = "-ra -m 'not clean and not claude and not installer'"
+markers = [
+  "installer: installs on this computer into a temporary folder; on Windows also in Docker",
+  "clean: installs on empty systems in Docker, needs the internet (about three minutes)",
+  "claude: plays the guided setup with a real Claude on the subscription (about three minutes)",
+]

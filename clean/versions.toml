@@ -1,0 +1,19 @@
+# Images of the clean systems, the same ones as in adapter-osticket/docker/versions.toml.
+
+mailpit_image = "axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721"
+
+[versions."1.18.5"]
+mariadb_image = "mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8"
+ports = { test = 18285, demo = 18295 }
+
+[versions."1.17.9"]
+mariadb_image = "mariadb:11.4.14@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0"
+ports = { test = 18286, demo = 18296 }
+
+[versions."1.18.1"]
+mariadb_image = "mariadb:10.11.20@sha256:c337adf7a93246ddfda55015e45c8c7a0c7cb04674e4fcde7f8c471dd4f1cf71"
+ports = { test = 18287, demo = 18297 }
+
+[versions."1.16.6"]
+mariadb_image = "mariadb:10.11.20@sha256:c337adf7a93246ddfda55015e45c8c7a0c7cb04674e4fcde7f8c471dd4f1cf71"
+ports = { test = 18288, demo = 18298 }

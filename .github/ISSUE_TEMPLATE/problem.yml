@@ -1,0 +1,38 @@
+name: Something does not work
+description: The installer stopped, or the agent does not do what it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First look into [the list of errors](https://github.com/JMartynov/support-agent-osticket-installer/blob/main/docs/ERRORS.md). Most have an answer there.
+        **Never send** a connection code, a key, a password, a server address or the text of a real ticket.
+        A security problem goes into [a private report](https://github.com/JMartynov/support-agent-osticket-installer/security/advisories/new), not here.
+  - type: textarea
+    id: did
+    attributes: {label: What did you do?, description: The command, and what you answered}
+    validations: {required: true}
+  - type: textarea
+    id: saw
+    attributes: {label: What did you see?, description: The message with X or Next}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What did you expect?}
+  - type: input
+    id: system
+    attributes: {label: Your system, placeholder: "Windows 11, Ubuntu 24.04, macOS 26"}
+    validations: {required: true}
+  - type: input
+    id: helpdesk
+    attributes: {label: Versions, placeholder: "osTicket 1.18.5, PHP 8.4"}
+  - type: textarea
+    id: doctor
+    attributes: {label: "Output of 'support-agent doctor' and 'support-agent log'", render: text}
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before sending
+      options:
+        - label: I looked through the text. It holds no code, key, password, address or real ticket.
+          required: true
