@@ -3,9 +3,9 @@ version = "0.1.0"
 python = "3.13"
 
 [projects]
-support-agent-core = "c21b2864096db6723b0ff5a95c2c1659a956d106"
+support-agent-core = "15b7886e38947716213089bfe5a4fbe3bc3f4e2f"
 adapter-osticket = "b3a75372c35d5165d1fab96c4b58129a6a230649"
-osticket-ai-bridge = "a3f8a66c28d28e6baea69b38902eece34f93bc69"
+osticket-ai-bridge = "dd95683f319593458a0eef34c2ec712871441bcd"
 
 [uv]
 version = "0.14.0"

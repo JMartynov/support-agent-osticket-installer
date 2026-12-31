@@ -104,6 +104,7 @@ it goes on where it stopped. Or take everything back with `remove`.
 | **there is a link in the folder of the plugin** | This script makes no links. Somebody else did | Find out who and why. Delete the link, then start again |
 | **The plugin is switched off, or it is set up twice** | Somebody changed it in the Admin Panel | Admin Panel > Manage > Plugins: switch on the plugin and exactly one instance |
 | **The bot account is locked or was deleted** | The same | Unlock the agent "support-agent" in Admin Panel > Agents. If it is gone: `remove`, then `install` |
+| **The plugin has no instance any more** | Somebody deleted it in the Admin Panel | `remove`, then `install`. You get a new code |
 | **The plugin was deleted in the Admin Panel, but its files are still there** | Somebody removed it there | `remove`, then `install`. You get a new code |
 | **osTicket did not take the plugin** | osTicket refused it while it was loading | Look for `ai-bridge` in the PHP error log |
 | **osTicket did not store the settings** | They were sent, but are not there | Start again |
