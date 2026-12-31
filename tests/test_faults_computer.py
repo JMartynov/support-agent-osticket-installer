@@ -142,6 +142,12 @@ def test_the_bot_account_is_locked(world: World) -> None:
 FILES = {
     "settings_missing": (f"rm {CONFIG}", "saf.yaml is missing", "setup", False),
     "settings_broken": (f"echo '[' >{CONFIG}", "saf.yaml cannot be read", "setup", False),
+    "settings_lost": (
+        f"sed -i '/installation_id:/d' {CONFIG}",
+        "lacks a setting that the setup wrote: installation_id",
+        "setup",
+        False,
+    ),
     "policy_missing": (f"rm {OFFICE}/settings/policy.yaml", "missing", "doctor --fix", True),
     "policy_broken": (f"echo '[' >{OFFICE}/settings/policy.yaml", "valid YAML", "Correct", False),
     "workspace_changed": (

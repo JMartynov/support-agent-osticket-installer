@@ -37,6 +37,13 @@ def test_scripts_are_readable_for_old_shells(script: str) -> None:
     assert script.isascii()
 
 
+def test_scripts_name_their_helpdesk(script: str) -> None:
+    """Another helpdesk can be installed in the same folder; then a bare "setup" stops."""
+    calls = [line for line in script.splitlines() if re.search(r"start\S* setup", line, re.I)]
+    assert len(calls) == 2
+    assert all("setup --helpdesk osticket" in line for line in calls)
+
+
 def test_an_unknown_value_stops_the_build(tmp_path: Path) -> None:
     (tmp_path / "in.sh").write_text("x=@NOT_THERE@", encoding="utf-8")
     with pytest.raises(build.BuildError, match="NOT_THERE"):

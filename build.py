@@ -79,6 +79,7 @@ def lock(packages: Path) -> None:
 def fill(source: Path, target: Path) -> None:
     text = source.read_text(encoding="utf-8")
     values = {**SOURCES["uv"], "UV_VERSION": SOURCES["uv"]["version"], "PYTHON": SOURCES["python"]}
+    values["HELPDESK"] = SOURCES["helpdesk"]
     for name, value in values.items():
         text = text.replace(f"@{name}@", value)
     if left := re.findall(r"@[A-Z_0-9]+@", text):

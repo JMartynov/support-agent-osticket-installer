@@ -140,11 +140,18 @@ $loadPackages = {
     (Test-Run $uv @('pip', 'install', '--quiet', '--python', $python, '--require-hashes', '--only-binary', ':all:', '-r', (Join-Path $PSScriptRoot 'third-party.txt'))) -and
     (Test-Run $uv (@('pip', 'install', '--quiet', '--python', $python, '--no-deps', '--no-index', '--reinstall') + $wheels))
 }
-$haveStart = { (Test-Path -LiteralPath (Join-Path $app 'server\setup.php')) -and (Test-Run $start @('--help')) }
+# Only a helpdesk with a part for its server has this folder. Another one's stays as it is.
+$serverPart = Join-Path $PSScriptRoot 'server'
+$haveStart = {
+    ((-not (Test-Path -LiteralPath $serverPart)) -or (Test-Path -LiteralPath (Join-Path $app 'server\setup.php'))) -and
+    (Test-Run $start @('--help'))
+}
 $makeStart = {
-    $server = Join-Path $app 'server'
-    if (Test-Path -LiteralPath $server) { Remove-Item -LiteralPath $server -Recurse -Force }
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'server') -Destination $server -Recurse
+    if (Test-Path -LiteralPath $serverPart) {
+        $server = Join-Path $app 'server'
+        if (Test-Path -LiteralPath $server) { Remove-Item -LiteralPath $server -Recurse -Force }
+        Copy-Item -LiteralPath $serverPart -Destination $server -Recurse
+    }
     # %~dp0 instead of a written path: a batch file cannot hold every letter of a user name.
     Set-Content -LiteralPath $start -Encoding ASCII -Value @(
         '@echo off'
@@ -179,6 +186,6 @@ Invoke-Step 'packages' 'All packages are installed and fit together' $offline $h
 Invoke-Step 'start' 'The program starts' 'Send the log to the person who gave you this package.' $havePackages $makeStart $haveStart
 Test-Run $uv @('cache', 'clean', '--quiet') | Out-Null
 Write-Host "`nInstalled: $start"
-if ($NoSetup) { Write-Host "Next: & `"$start`" setup"; exit 0 }
-& $start setup
+if ($NoSetup) { Write-Host "Next: & `"$start`" setup --helpdesk @HELPDESK@"; exit 0 }
+& $start setup --helpdesk @HELPDESK@
 exit $LASTEXITCODE
