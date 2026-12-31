@@ -22,16 +22,16 @@ coding agents.** Whoever wants something else asks the owner first and does not 
 | [D-015](D-015.md) | Everything that an installer makes can be taken back, except notes in tickets. | accepted |
 | [D-016](D-016.md) | Replies to customers and changes of tickets stay off. | accepted |
 | [D-017](D-017.md) | Automatic runs with a real Claude use only a subscription, never a paid key. | accepted |
-| [D-018](D-018.md) | The package is built once, from fixed commits, and exactly this package is tested on all systems. | proposed |
-| [D-019](D-019.md) | The scripts are written in the shell of the system. There is no installer program. | proposed |
-| [D-020](D-020.md) | Claude Code comes first. A package for the Claude desktop app follows later. | proposed |
+| [D-018](D-018.md) | The package is built once, from fixed commits, and exactly this package is tested on all systems. | accepted |
+| [D-019](D-019.md) | The scripts are written in the shell of the system. There is no installer program. | accepted |
+| [D-020](D-020.md) | Claude Code comes first. A package for the Claude desktop app follows later. | accepted |
 | [D-101](D-101.md) | The part on the server is done over SSH, or by hand with one command. | accepted |
 | [D-102](D-102.md) | The access to the server is proved before a file is copied: sign-in, PHP, administrator, space, folder of osTicket. | accepted |
 | [D-103](D-103.md) | osTicket itself is never changed. The setup uses osTicket's own functions and writes no SQL. | accepted |
 | [D-104](D-104.md) | All versions of osTicket that the plugin can support are supported. What differs is in one file for each series. | accepted |
-| [D-105](D-105.md) | One connection code holds address and key. | proposed |
-| [D-106](D-106.md) | A refused request never says which address the server saw. | proposed |
-| [D-107](D-107.md) | The plugin is installed as a folder, not as one .phar file. | proposed |
+| [D-105](D-105.md) | One connection code holds address and key. | accepted |
+| [D-106](D-106.md) | A refused request never says which address the server saw. | accepted |
+| [D-107](D-107.md) | The plugin is installed as a folder, not as one .phar file. | accepted |
 
 *Accepted* means in force. *Proposed* means that the code follows it, but the maintainer has not confirmed it yet.
 Numbers below 100 are the same in both installer repositories.
