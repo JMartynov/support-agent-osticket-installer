@@ -7,7 +7,8 @@ the MCP server (the program that gives Claude its tools) on your computer, and a
 [Support Agent Framework](https://github.com/JMartynov/support-agent-core).
 
 > **Status:** early. Tested on Windows 11 and Ubuntu 24.04 with osTicket 1.16.6, 1.17.9, 1.18.1 and 1.18.5 on
-> Apache, and 1.18.5 on Nginx, with made-up tickets only. **Not tested on macOS yet.** Do not connect it to a helpdesk with real customers.
+> Apache, and 1.18.5 on Nginx, with made-up tickets only. On macOS only the installation was
+> tested, on GitHub's computers, not the whole way. Do not connect it to a helpdesk with real customers.
 
 ## Which problem do you have?
 

@@ -248,7 +248,7 @@ What remains: another program of the same user could ask the password store too.
 | --- | --- |
 | Windows 10 and 11, 64 bit | Tested on Windows 11 |
 | Ubuntu 24.04 | Tested, empty system in Docker |
-| macOS 13 or later | **Not tested**: written and part of the checks on GitHub, but no run on a Mac yet |
+| macOS 13 or later | The installation passes on GitHub (macOS, newest image). The whole way by hand was **not tested** |
 | Terminal with Claude Code | Tested |
 | osTicket behind Apache | Tested with each version |
 | osTicket behind Nginx with PHP-FPM | Tested with 1.18.5 |
