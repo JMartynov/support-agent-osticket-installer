@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: uv run --frozen ruff check . && uv run --frozen ruff format --check . && uv run --frozen mypy
-      # The token is needed only while the four source projects are private. It is known to this
+      # The token is needed only if one of the source projects is private. It is known to this
       # one step and is written into no file.
       - name: Build the package from the commits in sources.toml
         env:

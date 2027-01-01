@@ -46,7 +46,8 @@ How the installer brings osTicket, the support agent and Claude together. Decisi
  adapter-osticket ──starts over SSH──▶ setup.php ──uses──▶ versions/1.xx.php ──uses──▶ osTicket's own classes
 ```
 
-The setup program finds the connector through the entry point `saf.setups` and names no helpdesk. The contract:
+The setup program finds the connector through the entry point `saf.setups` and names no helpdesk. The contract
+([`setup.py`](https://github.com/JMartynov/support-agent-core/blob/main/packages/adapter-sdk/src/saf_adapter_sdk/setup.py)):
 
 | Function | The connector answers |
 | --- | --- |
@@ -97,6 +98,46 @@ appear in the program's own window; on macOS and Linux the person types `support
 | Connected | `installed.json` says `finished` | `support-agent start` |
 | Damaged | The doctor finds a problem | `support-agent doctor --fix` |
 | On the server: started, not finished | `.setup.json` without `finished` | `setup.php install` again |
+
+## The way of one ticket
+
+After the setup, this happens when somebody types `Triage ticket 104`:
+
+```mermaid
+sequenceDiagram
+  actor P as Person
+  participant C as Claude Code
+  participant S as MCP server<br>on this computer
+  participant H as osTicket<br>with the plugin
+  P->>C: Triage ticket 104
+  C->>S: read_ticket
+  S->>S: Is 104 a test ticket?
+  S->>H: HTTPS, with the key
+  H-->>S: ticket and messages
+  S->>S: apply policy.yaml, write a record
+  S-->>C: the ticket
+  C-->>P: what it is about, what is missing
+  C->>P: May I write this note?
+  P-->>C: yes
+  C->>S: write the note
+  S->>H: one internal note
+```
+
+1. `support-agent start` opens Claude Code in the folder `workspace`. Its file `.mcp.json` names the **MCP server**, the program that gives Claude
+   its tools. Claude Code starts it with `support-agent serve`.
+2. Only this process takes the key from the password store. It is not in a file of `workspace`, and Claude cannot ask for it.
+3. The server refuses each ticket that is not in `test_ticket_allowlist`.
+4. The connector, [adapter-osticket](https://github.com/JMartynov/adapter-osticket/blob/main/docs/how-it-works.md), calls the plugin. The plugin
+   sends only what its bot account may see: [how the plugin works](https://github.com/JMartynov/osticket-ai-bridge/blob/main/docs/how-it-works.md).
+5. Reading, searching tickets and searching articles happen without a question. Before every other tool, such as the one for a note, Claude Code
+   asks the person.
+6. Each step leaves a record in `data/saf_mcp.sqlite` on this computer. What is in it:
+   [stored data](https://github.com/JMartynov/support-agent-core/blob/main/docs/stored-data.md).
+
+Inside the core: [how it works](https://github.com/JMartynov/support-agent-core/blob/main/docs/how-it-works.md). The setup program is in
+[`packages/setup`](https://github.com/JMartynov/support-agent-core/tree/main/packages/setup/src/saf_setup): `cli.py` (commands), `doctor.py`
+(checks), `steps.py` (condition, work, result), `keys.py` (password store), `workspace.py` (the folder for Claude), `guard.py` (which tools
+Claude may use).
 
 ## Each step
 
@@ -193,10 +234,13 @@ What remains: another program of the same user could ask the password store too.
 | --- | --- |
 | Program | `~/support-agent/app` |
 | Settings, rules, log, records | `~/support-agent/osticket` |
+| Key | The password store of the computer. Without one: `osticket/settings/keys.json`, which only the user can read |
 | Folder to open in Claude or an IDE | `~/support-agent/osticket/workspace` |
-| Plugin | `include/plugins/ai-bridge` in the folder of osTicket |
+| Plugin | `include/plugins/ai-bridge` in the folder of osTicket. Its settings are in the database of osTicket, the key only as a hash |
+| Files for the server | `~/support-agent-setup/server` on the server, after the way over SSH |
 
-`support-agent undo` and `setup.php remove` take everything back. Notes in tickets stay.
+`support-agent undo` and `setup.php remove` take everything back. Notes in tickets stay. Each single file:
+[configuration.md](configuration.md#files-on-your-computer).
 
 ## Systems
 
@@ -204,7 +248,7 @@ What remains: another program of the same user could ask the password store too.
 | --- | --- |
 | Windows 10 and 11, 64 bit | Tested on Windows 11 |
 | Ubuntu 24.04 | Tested, empty system in Docker |
-| macOS 13 or later | **Not tested**: written and in the pipeline, but no run on a Mac yet |
+| macOS 13 or later | **Not tested**: written and part of the checks on GitHub, but no run on a Mac yet |
 | Terminal with Claude Code | Tested |
 | osTicket behind Apache | Tested with each version |
 | osTicket behind Nginx with PHP-FPM | Tested with 1.18.5 |
@@ -226,8 +270,7 @@ The package is built once from the commits in `sources.toml` and tested as it is
 
 | Point | What is missing |
 | --- | --- |
-| macOS | First run of the pipeline |
+| macOS | The first run of the installation on GitHub |
 | VS Code, JetBrains | One trial by a person |
-| One line that also loads the package | An address that users can reach; the repositories are private |
+| One line that also loads the package | A first release. Until then the package is built with `build.py` |
 | Really clean Windows | Trial in Windows Sandbox; the tests use a temporary folder |
-| HubSpot installer | Uses the same setup program: **planned** in its own repository |
