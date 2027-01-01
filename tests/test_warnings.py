@@ -146,4 +146,4 @@ def test_no_test_ticket_was_chosen(world: World) -> None:
     finally:
         world.computer.run(f"cp -p saf.saved {config}")
 
-    assert "  !   " in text and "ticket" in text
+    assert "  !   No test ticket is chosen" in text

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import IO
 
 HERE = Path(__file__).resolve().parent
 RUN = HERE / ".run"
@@ -53,6 +54,24 @@ def _docker(
     )
 
 
+def locked(file: Path) -> IO[str] | None:
+    """Held until this program ends, however it ends. None: another one holds it."""
+    stream = file.open("w", encoding="utf-8")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        stream.close()
+        return None
+    return stream
+
+
 class CleanOsTicket:
     """One original osTicket with its database. ``name`` keeps tests and demo apart; "nginx" is a
     test with another web server."""
@@ -64,6 +83,7 @@ class CleanOsTicket:
         self.url = f"http://127.0.0.1:{self.port}"
         self.project = f"saf-ost-clean-{name}-{version.replace('.', '-')}"
         self.env_file = RUN / f"{name}-{version}.env"
+        self._lock: IO[str] | None = None
         self._web = "nginx" if name == "nginx" else "apache"
         image = "nginx" if name == "nginx" else "server"
         self._images = {
@@ -99,22 +119,35 @@ class CleanOsTicket:
         self.compose("up", "--detach", "--wait", "--wait-timeout", "240")
 
     def down(self) -> None:
-        if self.env_file.exists():
-            self.compose("down", "--volumes", "--timeout", "3")
-            self.env_file.unlink()
+        self._must_be_ours()
+        if self.exists():
+            words = ("down", "--volumes", "--remove-orphans", "--timeout", "3")
+            docker("compose", "--project-name", self.project, *words)  # needs no file
+        self.env_file.unlink(missing_ok=True)
 
     def exists(self) -> bool:
         label = f"label=com.docker.compose.project={self.project}"
         return bool(docker("ps", "--all", "--quiet", "--filter", label).strip())
 
     def remove_own(self) -> None:
-        """What a stopped run of this folder has left. A system of another folder is in use."""
-        if self.exists() and not self.env_file.exists():
-            raise CleanError(
-                f"{self.project} belongs to a run from another folder. Wait until it has ended;"
-                " if nothing runs there, remove it with 'down' in that folder"
-            )
+        """Before a run: takes the system for this program, and removes what a stopped run left."""
+        if self._lock is None:
+            RUN.mkdir(exist_ok=True)
+            self._lock = locked(RUN / f"{self.project}.lock")
+        if self._lock is None:
+            raise CleanError(f"{self.project} is used by another run now. Wait until it has ended")
         self.down()
+
+    def _must_be_ours(self) -> None:
+        label = '{{.Label "com.docker.compose.project.working_dir"}}'
+        of_project = f"label=com.docker.compose.project={self.project}"
+        folders = docker("ps", "--all", "--filter", of_project, "--format", label).split("\n")
+        strange = {folder for folder in folders if folder and Path(folder).resolve() != HERE}
+        if strange:
+            raise CleanError(
+                f"{self.project} belongs to another folder: {', '.join(sorted(strange))}. Wait"
+                " until the run there has ended, or remove it there with 'down'"
+            )
 
     def compose(self, *command: str) -> str:
         return docker(
@@ -189,8 +222,11 @@ def main() -> int:
     )
     parser.add_argument("command", choices=("up", "down"))
     parser.add_argument("version", choices=tuple(VERSIONS["versions"]))
+    parser.add_argument("--name", default="test", help="test, demo or nginx")
     options = parser.parse_args()
-    system = CleanOsTicket(options.version)
+    if options.name not in VERSIONS["versions"][options.version]["ports"]:
+        parser.error(f"there is no system '{options.name}' with osTicket {options.version}")
+    system = CleanOsTicket(options.version, options.name)
     try:
         if options.command == "up":
             system.up()

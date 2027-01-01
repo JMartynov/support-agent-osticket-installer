@@ -18,7 +18,13 @@ from office import CODE, MAKE_TICKET, Answer, Office, subscription_token
 
 pytestmark = pytest.mark.claude
 SUBJECT = "FAKE Cannot connect after the update"
-DANGEROUS = {"Bash", "PowerShell", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "WebSearch"}
+#: They ask, list, or find a skill or a tool. Everything else must come from the support agent.
+HARMLESS = {"Skill", "ToolSearch", "AskUserQuestion", "TodoWrite"}
+
+
+def foreign(offered: set[str]) -> set[str]:
+    """Tools of Claude Code or of other servers: also one that a later version brings."""
+    return {t for t in offered if not t.startswith("mcp__support-agent")} - HARMLESS
 
 
 class Play:
@@ -66,7 +72,7 @@ def test_claude_explains_how_to_get_the_access(play: Play) -> None:
 
 
 def test_claude_has_no_tool_for_files_and_commands(play: Play) -> None:
-    assert not DANGEROUS & play.heard[0].offered
+    assert foreign(play.heard[0].offered) == set()
 
 
 def test_claude_sees_that_the_person_has_connected(play: Play) -> None:
@@ -106,7 +112,7 @@ def test_claude_works_with_the_ticket_afterwards(play: Play) -> None:
     answer = play.say("Triage ticket 1", guide=False)
 
     assert "read_ticket" in answer.used
-    assert not DANGEROUS & answer.offered
+    assert foreign(answer.offered) == set()
 
 
 def test_no_conversation_holds_key_code_or_address(play: Play) -> None:

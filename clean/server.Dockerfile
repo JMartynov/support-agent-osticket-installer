@@ -10,3 +10,4 @@ RUN rm -f /etc/apt/preferences.d/no-debian-php && apt-get update -qq \
     && apt-get install -y -qq --no-install-recommends nginx php-fpm php-mysql php-mbstring >/dev/null
 COPY nginx.conf /etc/nginx/sites-enabled/default
 COPY serve-nginx.sh /usr/local/bin/serve-nginx
+RUN chmod 755 /usr/local/bin/serve-nginx

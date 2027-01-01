@@ -161,8 +161,8 @@ to the real customer, and osTicket itself can send automatic answers. `setup.php
 
 | You see | How to switch it off |
 | --- | --- |
-| **This osTicket can send e-mail over … mail server(s) (SMTP)** | Admin Panel > Emails > Emails > open each address > Outgoing (SMTP) > disable |
-| **This osTicket can send e-mail with the program … of this server** | osTicket uses it without a mail server, **and also if the mail server fails**. Set `sendmail_path = /bin/true` in the `php.ini` of the web server and restart it |
+| **This osTicket can send e-mail over … mail server(s) (SMTP)** | Admin Panel > Emails > Emails > open each address. In osTicket 1.17 and 1.18: Outgoing (SMTP). In 1.16: Sending Email via SMTP. Set it to Disable |
+| **This osTicket can send e-mail with the program … of this server** | osTicket uses it without a mail server, **and also if the mail server fails**. Set `sendmail_path = /bin/true` in two places: in the `php.ini` of the web server, and in that of the command line, which the message names. Then restart **PHP-FPM** (with Nginx, for example `sudo systemctl restart php8.4-fpm`) or Apache. Restarting Nginx alone changes nothing. If it still sends, look for `sendmail_path` in the pool files of PHP-FPM (`pool.d/*.conf`): they win over `php.ini` |
 
 Then look again with `sudo php setup.php check`. It reads the PHP settings of the command line; those of the web server can differ, so make one
 test: answer a made-up ticket that has your own address. Nothing may arrive. The setup changes none of these settings itself.

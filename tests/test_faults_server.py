@@ -435,7 +435,7 @@ def test_check_warns_if_mail_can_leave_the_server(world: World) -> None:
     on, off = works(run(world, CHECK)), works(run(world, OFF))
 
     assert "  !   This osTicket can send e-mail with the program" in on
-    assert "sendmail_path = /bin/true" in on
+    assert "sendmail_path = /bin/true" in on and "restart PHP-FPM (with Nginx) or Apache" in on
     assert "can send e-mail" not in off and "No way to send e-mail was found" in off
 
 
@@ -456,7 +456,10 @@ def test_check_warns_about_a_mail_server(world: World) -> None:
         world.system.rows(off)
 
     assert "  !   This osTicket can send e-mail over 1 mail server(s)" in text
-    assert "Outgoing (SMTP)" in text and "No way to send" not in text
+    old = world.system.version.startswith("1.16")
+    assert (
+        "Sending Email via SMTP" if old else "Outgoing (SMTP)"
+    ) in text and "No way to send" not in text
     assert "mail.example.org" not in text
 
 
