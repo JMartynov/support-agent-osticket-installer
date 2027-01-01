@@ -49,12 +49,11 @@ def play(
         pytest.skip("no subscription token")
     system = CleanOsTicket(request.config.getoption("--system"))
     office = Office(tmp_path_factory.mktemp("office"), package)
+    system.remove_own()
     try:
-        if not system.exists():
-            system.up()
+        system.up()
         system.upload(package / "server")
         system.php(MAKE_TICKET, SUBJECT, "The app does not connect any more.")
-        system.setup("remove", "--yes")
         address = system.address_of_callers()
         done = system.setup("install", "--allow", address, "--plain-http", "--yes")
         office.install()

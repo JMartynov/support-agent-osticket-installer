@@ -25,7 +25,7 @@ server on your computer, and a ready folder for Claude Code. Part of the
   [this page](docs/ERRORS.md#a-test-copy-must-not-write-to-real-customers) says how to switch it off
 - Access to its server as administrator: SSH, or a person who runs one command for you
 - A computer with Windows 10 or later, Ubuntu or macOS, and about 600 MB of space
-- For the work with Claude: [Claude Code](https://code.claude.com/docs/en/setup) and an account
+- For the work with Claude: [Claude Code](https://code.claude.com/docs/en/setup) 2.1.295 or later and an account
 
 ## Install
 

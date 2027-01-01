@@ -10,6 +10,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from computer import PROGRAM
 from world import OFFICE, World, fails, problems, works
 
 pytestmark = pytest.mark.clean
@@ -231,3 +232,13 @@ def test_claude_is_not_installed(world: World) -> None:
 
     assert "Claude Code is not installed" in text and "https://code.claude.com" in text
     assert "goes on without it" in world.computer.program("setup --with-claude", "y", "1").text
+
+
+def test_an_old_claude(world: World) -> None:
+    """claude_too_old"""
+    make = "mkdir -p old && cat >old/claude && chmod 755 old/claude"
+    assert world.computer.run(make, "#!/bin/sh\necho 2.1.294\n").code == 0
+
+    for command in ("doctor", "start"):
+        text = fails(world.computer.run(f'PATH="$PWD/old:$PATH" {PROGRAM} {command}'))
+        assert "too old to keep to the support tools" in text and "claude update" in text

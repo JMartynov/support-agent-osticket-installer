@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "clean"))
 
 import build  # noqa: E402
-from clean import CleanError, CleanOsTicket  # noqa: E402
+from clean import CleanError, CleanOsTicket, InUseError  # noqa: E402
 from office import CODE, MAKE_TICKET, Office, subscription_token  # noqa: E402
 
 VERSION = "1.18.5"
@@ -188,7 +188,7 @@ class Demo:
             step()
 
     def clean(self) -> None:
-        self.system.down()
+        self.system.remove_own()
         self.office.remove()
 
 
@@ -212,6 +212,9 @@ def main() -> int:
         demo.clean()
         print("\nThe demo is finished and everything is removed.")
         return 0
+    except InUseError as error:  # a cleanup would end the other run
+        print(f"\ndemo: {error}.", file=sys.stderr)
+        return 1
     except (CleanError, DemoError) as error:
         print(f"\ndemo: {error}", file=sys.stderr)
     except (KeyboardInterrupt, EOFError):

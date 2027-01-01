@@ -10,11 +10,13 @@ has the prefix ``saf-ost-clean-``; nothing else is touched.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import secrets
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import IO
@@ -24,6 +26,10 @@ RUN = HERE / ".run"
 VERSIONS = tomllib.loads((HERE / "versions.toml").read_text(encoding="utf-8"))
 WEB = "/var/www/html"
 SERVER = "/opt/support-agent"
+
+
+class InUseError(RuntimeError):
+    """Another run uses this system now. Nothing was touched."""
 
 
 class CleanError(RuntimeError):
@@ -99,6 +105,7 @@ class CleanOsTicket:
                 f"the image of osTicket {self.version} is missing; build it once with"
                 f" 'python docker/stand.py up {self.version}' in adapter-osticket"
             )
+        self._take()
         if self.exists():
             raise CleanError(f"{self.project} exists already; remove it with 'down'")
         docker(
@@ -131,12 +138,16 @@ class CleanOsTicket:
 
     def remove_own(self) -> None:
         """Before a run: takes the system for this program, and removes what a stopped run left."""
-        if self._lock is None:
-            RUN.mkdir(exist_ok=True)
-            self._lock = locked(RUN / f"{self.project}.lock")
-        if self._lock is None:
-            raise CleanError(f"{self.project} is used by another run now. Wait until it has ended")
+        self._take()
         self.down()
+
+    def _take(self) -> None:
+        """All folders of one user share the lock, because Docker knows each name once."""
+        if self._lock is None:
+            name = f"{self.project}-{getpass.getuser()}.lock"
+            self._lock = locked(Path(tempfile.gettempdir(), name))
+        if self._lock is None:
+            raise InUseError(f"{self.project} is used by another run now. Wait until it has ended")
 
     def _must_be_ours(self) -> None:
         label = '{{.Label "com.docker.compose.project.working_dir"}}'
@@ -232,9 +243,9 @@ def main() -> int:
             system.up()
             print(f"osTicket {options.version} without the plugin: {system.url}/scp/")
         else:
-            system.down()
+            system.remove_own()
             print("removed")
-    except CleanError as error:
+    except (CleanError, InUseError) as error:
         print(f"clean: {error}", file=sys.stderr)
         return 1
     return 0
