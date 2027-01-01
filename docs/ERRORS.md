@@ -149,7 +149,23 @@ it goes on where it stopped. Or take everything back with `remove`.
 | **Some tables of the database are of an old type** | A write that stops halfway could leave a part behind. Convert them after a backup |
 | **This version of osTicket was not tested with the plugin** | Use it only with a copy |
 | **This version of osTicket has known security problems** | Plan an update |
+| **The FAQ of osTicket is empty** | Claude finds no article, because there is none. Everything else works. Add articles in the Agent Panel > Knowledgebase > FAQs |
+| **No FAQ article is public** | All articles are internal, or their category is. Claude finds them and tells you, but takes no text for a customer from them. Make those public that customers may read |
+| **This osTicket can send e-mail** | See [below](#a-test-copy-must-not-write-to-real-customers) |
 | **Replies or changes are switched on in the plugin** | This setup does not use them. Switch them off |
+
+### A test copy must not write to real customers
+
+The support agent sends no e-mail. But a copy of a real osTicket keeps its mail settings, so a **person** who answers a ticket there writes
+to the real customer, and osTicket itself can send automatic answers. `setup.php check` and `install` look for two ways:
+
+| You see | How to switch it off |
+| --- | --- |
+| **This osTicket can send e-mail over … mail server(s) (SMTP)** | Admin Panel > Emails > Emails > open each address > Outgoing (SMTP) > disable |
+| **This osTicket can send e-mail with the program … of this server** | osTicket uses it without a mail server, **and also if the mail server fails**. Set `sendmail_path = /bin/true` in the `php.ini` of the web server and restart it |
+
+Then look again with `sudo php setup.php check`. It reads the PHP settings of the command line; those of the web server can differ, so make one
+test: answer a made-up ticket that has your own address. Nothing may arrive. The setup changes none of these settings itself.
 
 ## 5. Daily use
 

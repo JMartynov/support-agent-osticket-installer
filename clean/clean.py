@@ -54,7 +54,8 @@ def _docker(
 
 
 class CleanOsTicket:
-    """One original osTicket with its database. ``name`` keeps tests and demo apart."""
+    """One original osTicket with its database. ``name`` keeps tests and demo apart; "nginx" is a
+    test with another web server."""
 
     def __init__(self, version: str, name: str = "test") -> None:
         spec = VERSIONS["versions"][version]
@@ -63,8 +64,10 @@ class CleanOsTicket:
         self.url = f"http://127.0.0.1:{self.port}"
         self.project = f"saf-ost-clean-{name}-{version.replace('.', '-')}"
         self.env_file = RUN / f"{name}-{version}.env"
+        self._web = "nginx" if name == "nginx" else "apache"
+        image = "nginx" if name == "nginx" else "server"
         self._images = {
-            "OST_IMAGE": f"saf-ost-clean-server:{version}",
+            "OST_IMAGE": f"saf-ost-clean-{image}:{version}",
             "OST_MARIADB_IMAGE": spec["mariadb_image"],
             "OST_MAILPIT_IMAGE": VERSIONS["mailpit_image"],
         }
@@ -79,13 +82,14 @@ class CleanOsTicket:
         if self.exists():
             raise CleanError(f"{self.project} exists already; remove it with 'down'")
         docker(
-            *("build", "--quiet", "--build-arg", f"BASE={original}"),
+            *("build", "--quiet", "--build-arg", f"BASE={original}", "--target", self._web),
             *("--tag", self._images["OST_IMAGE"], "--file", str(HERE / "server.Dockerfile")),
             str(HERE),
         )
         RUN.mkdir(exist_ok=True)
         values = {
             **self._images,
+            "OST_SERVE": "serve-nginx" if self._web == "nginx" else "apache2-foreground",
             "OST_WEB_PORT": str(self.port),
             "OST_ADMIN_PASSWORD": secrets.token_urlsafe(18),
             "OST_DB_PASSWORD": secrets.token_urlsafe(18),
@@ -102,6 +106,15 @@ class CleanOsTicket:
     def exists(self) -> bool:
         label = f"label=com.docker.compose.project={self.project}"
         return bool(docker("ps", "--all", "--quiet", "--filter", label).strip())
+
+    def remove_own(self) -> None:
+        """What a stopped run of this folder has left. A system of another folder is in use."""
+        if self.exists() and not self.env_file.exists():
+            raise CleanError(
+                f"{self.project} belongs to a run from another folder. Wait until it has ended;"
+                " if nothing runs there, remove it with 'down' in that folder"
+            )
+        self.down()
 
     def compose(self, *command: str) -> str:
         return docker(

@@ -1,4 +1,4 @@
-"""Shows the whole way on an original osTicket in Docker: install, connect, repair, remove.
+"""Shows the whole way on an original osTicket in Docker: look, install, connect, repair, remove.
 
     python demo.py            step by step; you type, and each step says what to look at
     python demo.py --auto     plays the same steps alone and checks them, with a real Claude
@@ -47,13 +47,35 @@ class Demo:
 
     def prepare(self) -> None:
         """An osTicket that knows nothing of us, and one made-up ticket."""
-        if not self.system.exists():
-            self.system.up()
+        self.system.remove_own()
+        self.system.up()
         self.system.upload(PACKAGE / "server")
         self.system.php(MAKE_TICKET, SUBJECT, "The app does not connect any more.")
         print(f"  osTicket {VERSION} runs: {self.system.url}/scp/")
         print(f"  User admin1; the password is in {self.system.env_file}")
         print("  Look at: Admin Panel > Manage > Plugins. There is none.")
+
+    def look(self) -> None:
+        """The check on the server changes nothing. It warns: no article, and mail can go out."""
+        text = self._check()
+        self._expect("FAQ of osTicket is empty" in text and "can send e-mail" in text, text)
+
+    def solve(self) -> None:
+        """Two warnings are solved: osTicket gets an article, and cannot send mail any more."""
+        now = "created=NOW(), updated=NOW()"
+        self.system.rows(
+            "INSERT INTO ost_faq_category SET category_id=1000, ispublic=1, name='FAKE Help',"
+            f" description='', notes='', {now};"
+            "INSERT INTO ost_faq SET category_id=1000, ispublished=1, question='FAKE The app does"
+            " not connect after the update', answer='Restart the app once. Then check that port"
+            f" 443 is open.', {now}"
+        )
+        ini = "/usr/local/etc/php/conf.d/saf-stand.ini"
+        self.system.shell(f"sed -i 's|^sendmail_path.*|sendmail_path = /bin/true|' {ini}")
+        self.system.compose("exec", "-T", "osticket", "apache2ctl", "graceful")
+        text = self._check()
+        print("  Look at osTicket: Agent Panel > Knowledgebase shows the article.")
+        self._expect("1 public, 0 internal" in text and "can send e-mail" not in text, text)
 
     def install(self) -> None:
         """One line on this computer. It looks first, then installs into one folder."""
@@ -92,6 +114,24 @@ class Demo:
         print(done.stdout)
         self._expect(done.returncode == 0 and "Repaired." in done.stdout, done.stdout)
 
+    def new_key(self) -> None:
+        """The administrator replaces the key. The doctor notices it and asks for the new code."""
+        done = self.system.setup("new-code", "--yes")
+        found = CODE.search(done.stdout)
+        if done.returncode != 0 or not found:
+            raise DemoError(f"there is no new code:\n{done.stderr}")
+        print("\n".join(ERROR_LINE.findall(self.office.run("doctor").stdout)))
+        if self.auto:
+            typed = ("", found[0])[0 if shutil.which("ssh") and shutil.which("scp") else 1 :]
+            text = self.office.run("doctor --fix", *typed).stdout
+            print(text)
+            self._expect("Everything works" in text, text)
+            return
+        print(done.stdout)
+        print("  Server: press Enter to do it by hand. Then paste the new code from above.")
+        command = [str(self.office.program), "doctor", "--fix"]
+        subprocess.run(command, env=self.office.environment())
+
     def claude(self) -> None:
         """Claude reads the ticket. It has no tool for files, commands or replies."""
         if not self.auto:
@@ -114,6 +154,12 @@ class Demo:
 
     # ------------------------------------------------------------------ helpers
 
+    def _check(self) -> str:
+        done = self.system.setup("check", "--plain-http")
+        print(done.stdout)
+        self._expect(done.returncode == 0, done.stderr)
+        return done.stdout
+
     def _setup(self, *typed: str) -> str:
         """The person answers; with --auto the demo types."""
         if self.auto:
@@ -132,8 +178,8 @@ class Demo:
 
     def play(self) -> None:
         steps: tuple[Callable[[], None], ...] = (
-            *(self.prepare, self.install, self.server, self.refused, self.allowed),
-            *(self.repair, self.claude, self.remove),
+            *(self.prepare, self.look, self.solve, self.install, self.server, self.refused),
+            *(self.allowed, self.repair, self.new_key, self.claude, self.remove),
         )
         for number, step in enumerate(steps, 1):
             print(f"\n=== {number} of {len(steps)}  {step.__doc__}\n", flush=True)

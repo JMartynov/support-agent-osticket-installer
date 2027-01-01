@@ -5,6 +5,7 @@ services:
   osticket:
     image: ${OST_IMAGE:?use clean/clean.py}
     pull_policy: never
+    command: ["${OST_SERVE}"]
     environment:
       OST_WEB_PORT: ${OST_WEB_PORT}
       OST_ADMIN_USER: admin1
