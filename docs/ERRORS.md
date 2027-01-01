@@ -149,19 +149,36 @@ it goes on where it stopped. Or take everything back with `remove`.
 | **Some tables of the database are of an old type** | A write that stops halfway could leave a part behind. Convert them after a backup |
 | **This version of osTicket was not tested with the plugin** | Use it only with a copy |
 | **This version of osTicket has known security problems** | Plan an update |
+| **The FAQ of osTicket is empty** | Claude finds no article, because there is none. Everything else works. Add articles in the Agent Panel > Knowledgebase > FAQs |
+| **No FAQ article is public** | All articles are internal, or their category is. Claude finds them and tells you, but takes no text for a customer from them. Make those public that customers may read |
+| **This osTicket can send e-mail** | See [below](#a-test-copy-must-not-write-to-real-customers) |
 | **Replies or changes are switched on in the plugin** | This setup does not use them. Switch them off |
+
+### A test copy must not write to real customers
+
+The support agent sends no e-mail. But a copy of a real osTicket keeps its mail settings, so a **person** who answers a ticket there writes
+to the real customer, and osTicket itself can send automatic answers. `setup.php check` and `install` look for two ways:
+
+| You see | How to switch it off |
+| --- | --- |
+| **This osTicket can send e-mail over … mail server(s) (SMTP)** | Admin Panel > Emails > Emails > open each address. In osTicket 1.17 and 1.18: Outgoing (SMTP). In 1.16: Sending Email via SMTP. Set it to Disable |
+| **This osTicket can send e-mail with the program … of this server** | osTicket uses it without a mail server, **and also if the mail server fails**. Set `sendmail_path = /bin/true` in two places: in the `php.ini` of the web server, and in that of the command line, which the message names. If files next to it (`conf.d/*.ini`) set it too, change it there: they win. Then restart **PHP-FPM** (with Nginx, for example `sudo systemctl restart php8.4-fpm`) or Apache. Restarting Nginx alone changes nothing. If it still sends, look for `sendmail_path` in the pool files of PHP-FPM (`pool.d/*.conf`): they win over `php.ini` |
+
+Then look again with `sudo php setup.php check`. It reads the PHP settings of the command line; those of the web server can differ, so make one
+test: answer a made-up ticket that has your own address. Nothing may arrive. The setup changes none of these settings itself.
 
 ## 5. Daily use
 
 | You see | Why | What helps |
 | --- | --- | --- |
 | **nothing is set up yet** | The program is installed, but not connected | `support-agent setup` |
+| **Claude Code is too old to keep to the support tools, or does not tell its version** | Before version 2.1.295, Claude Code goes on with a tool even if the check before it cannot run | Look with `claude --version`, then `claude update`. In VS Code, update the extension as well: the program cannot see its version |
 | **Claude Code is not installed**, or **The command 'claude' was not found** | The program works with Claude Code, but does not bring it | Install Claude Code, or use the extension in VS Code |
 | **saf.yaml is missing**, or **cannot be read** | Deleted, or a mistake while editing, often a wrong indent | `support-agent setup`. It writes the file again. Your last file stays next to it as `saf.yaml.before`. If the file is gone, you need a new connection code: `new-code` on the server |
 | **saf.yaml lacks a setting that the setup wrote** | Somebody deleted it. The number of the osTicket installation, for example, keeps the key away from another system | `support-agent setup` |
 | **policy.yaml** or **kill_switch.yaml is missing** | Deleted | `doctor --fix` writes the example again |
 | **… is no valid YAML** | A mistake while editing. The program does not overwrite your rules | Correct the file. Or delete it, then `doctor --fix` |
-| **The folder for Claude was changed** | Somebody edited its files | `doctor --fix` puts them back |
+| **The folder for Claude was changed** | Somebody edited its files, or an older version of this program made them | `doctor --fix` puts them back |
 | **the key … is missing in the password store** | It was deleted, or you are another user | `doctor --fix` |
 | **No test ticket is chosen** | Claude can open none | `support-agent setup` |
 | **The test ticket cannot be opened** | It was deleted, or moved to a department that the bot does not see | `support-agent setup`, and choose another |

@@ -393,3 +393,106 @@ def test_a_missing_main_file_is_not_called_switched_off(world: World) -> None:
     assert "To repair or update them: install" in works(run(world, CHECK))
     works(run(world, INSTALL))
     works(run(world, CHECK))
+
+
+def articles(world: World, *, category: int, article: int) -> None:
+    now = "created=NOW(), updated=NOW()"
+    world.system.rows(
+        f"INSERT INTO ost_faq_category SET category_id=990, ispublic={category}, name='FAKE',"
+        f" description='', notes='', {now};"
+        f"INSERT INTO ost_faq SET category_id=990, ispublished={article}, question='FAKE',"
+        f" answer='FAKE', {now}"
+    )
+
+
+def test_check_counts_the_articles(world: World) -> None:
+    delete = "DELETE FROM ost_faq; DELETE FROM ost_faq_category WHERE category_id=990"
+    try:
+        world.system.rows(delete)
+        empty = works(run(world, CHECK))
+        articles(world, category=1, article=0)
+        internal = works(run(world, CHECK))
+        world.system.rows(delete)
+        articles(world, category=0, article=1)
+        hidden_category = works(run(world, CHECK))
+        world.system.rows("UPDATE ost_faq_category SET ispublic=1 WHERE category_id=990")
+        public = works(run(world, CHECK))
+    finally:
+        world.system.rows(delete)
+
+    assert "  !   The FAQ of osTicket is empty" in empty and "Knowledgebase" in empty
+    assert "  !   No FAQ article is public (1 internal)" in internal
+    assert "Claude finds them, but takes no text for customers" in internal
+    assert "  !   No FAQ article is public (1 internal)" in hidden_category
+    assert "  ok  FAQ articles: 1 public, 0 internal" in public
+
+
+OFF = CHECK.replace("php ", "php -d sendmail_path=/bin/true ", 1)
+
+
+def test_check_warns_if_mail_can_leave_the_server(world: World) -> None:
+    """The clean system sends with PHP's mail function, as osTicket does without a mail server."""
+    on, off = works(run(world, CHECK)), works(run(world, OFF))
+
+    assert "  !   This osTicket can send e-mail with the program" in on
+    assert "sendmail_path = /bin/true" in on and "restart PHP-FPM (with Nginx) or Apache" in on
+    assert "can send e-mail" not in off and "No way to send e-mail was found" in off
+
+
+def test_check_warns_about_a_mail_server(world: World) -> None:
+    if world.system.version.startswith("1.16"):
+        on = "UPDATE ost_email SET smtp_active=1 LIMIT 1"
+        off = "UPDATE ost_email SET smtp_active=0"
+    else:
+        on = (
+            "INSERT INTO ost_email_account SET email_id=1, type='smtp', auth_bk='none', active=1,"
+            " host='mail.example.org', port=25, created=NOW(), updated=NOW()"
+        )
+        off = "DELETE FROM ost_email_account WHERE host='mail.example.org'"
+    world.system.rows(on)
+    try:
+        text = works(run(world, OFF))
+    finally:
+        world.system.rows(off)
+
+    assert "  !   This osTicket can send e-mail over 1 mail server(s)" in text
+    old = world.system.version.startswith("1.16")
+    assert (
+        "Sending Email via SMTP" if old else "Outgoing (SMTP)"
+    ) in text and "No way to send" not in text
+    assert "mail.example.org" not in text
+
+
+# what is changed in the files, what is said, what to do; each time everything goes on
+WARNED = {
+    "old version": (
+        f"sed -i \"s/'THIS_VERSION', 'v[0-9.]*'/'THIS_VERSION', 'v1.18.1'/\" {WEB}/bootstrap.php",
+        "osTicket 1.18.1 works, but gets no security fixes any more",
+        "Plan an update",
+    ),
+    "new PHP": (
+        "sed -i \"s/'8.1', '8.5'/'8.1', '8.1'/\" /opt/support-agent/versions/version.php",
+        " was not tested\n      -> Try it on a copy",
+        "Try it on a copy of your osTicket first",
+    ),
+    "module that helps": ("true", 'The PHP module "intl" is missing', "apt-get install php-intl"),
+    "no HTTPS": ("true", "osTicket has no HTTPS: the key travels unprotected", "one computer"),
+}
+
+
+@pytest.mark.parametrize("name", WARNED)
+def test_a_warning_does_not_stop_the_setup(world: World, name: str) -> None:
+    change, what, advice = WARNED[name]
+    if name == "old version" and not world.system.version.startswith("1.18"):
+        pytest.skip("each series names its own old versions")
+    files = f"{WEB}/bootstrap.php /opt/support-agent/versions/version.php"
+    world.system.shell(f"mkdir -p /tmp/w && cp -p {files} /tmp/w/ && {change}")
+    try:
+        text = works(run(world, CHECK))
+    finally:
+        world.system.shell(
+            f"cp -p /tmp/w/bootstrap.php {WEB}/"
+            " && cp -p /tmp/w/version.php /opt/support-agent/versions/"
+        )
+
+    assert what in text and advice in text

@@ -4,8 +4,8 @@ Connects a **test copy** of [osTicket](https://osticket.com) with Claude. One li
 server on your computer, and a ready folder for Claude Code. Part of the
 [Support Agent Framework](https://github.com/JMartynov/support-agent-core).
 
-> **Status:** early. Tested on Windows 11 and Ubuntu 24.04 with osTicket 1.16.6, 1.17.9, 1.18.1 and 1.18.5, with made-up tickets
-> only. **Not tested on macOS yet.** Do not connect it to a helpdesk with real customers.
+> **Status:** early. Tested on Windows 11 and Ubuntu 24.04 with osTicket 1.16.6, 1.17.9, 1.18.1 and 1.18.5 on
+> Apache, and 1.18.5 on Nginx, with made-up tickets only. **Not tested on macOS yet.** Do not connect it to a helpdesk with real customers.
 
 ## What you can do with it
 
@@ -21,9 +21,11 @@ server on your computer, and a ready folder for Claude Code. Part of the
 ## What you need
 
 - A **test copy** of osTicket 1.16, 1.17 or 1.18 with PHP 8.1 or later, and a backup of it
+- No e-mail from this copy to real customers. The check on the server warns you, and
+  [this page](docs/ERRORS.md#a-test-copy-must-not-write-to-real-customers) says how to switch it off
 - Access to its server as administrator: SSH, or a person who runs one command for you
 - A computer with Windows 10 or later, Ubuntu or macOS, and about 600 MB of space
-- For the work with Claude: [Claude Code](https://code.claude.com/docs/en/setup) and an account
+- For the work with Claude: [Claude Code](https://code.claude.com/docs/en/setup) 2.1.295 or later and an account
 
 ## Install
 
@@ -96,8 +98,9 @@ need. Never send a connection code, a key, a server address or the text of a rea
 python build.py                                  # builds the package into dist/ (needs git and uv)
 python -m pytest                                 # package, decisions, completeness: a second
 python -m pytest -m installer                    # installs on this computer into a temporary folder
-python -m pytest -m clean --system 1.18.5        # an original osTicket in Docker, with each fault once
-python demo.py                                   # shows the whole way, step by step
+python -m pytest -m clean --system 1.18.5        # an original osTicket in Docker, with each fault and warning once
+python -m pytest -m clean tests/test_nginx.py    # the same osTicket behind Nginx
+python demo.py                                   # shows the whole way in 11 steps, on an osTicket in Docker
 ```
 
 | Document | For what |

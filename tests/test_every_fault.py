@@ -131,3 +131,21 @@ def test_each_problem_is_explained_in_the_guide(package: Path) -> None:
     assert len(reports) > 70
     unknown = [text for text in reports if not is_explained(text)]
     assert not unknown, "\n".join(unknown)
+
+
+def test_each_warning_is_caused(package: Path) -> None:
+    """Warnings count as well: a wrong one frightens people, a missing one harms them."""
+    server = (package / "server/program.php").read_text(encoding="utf-8")
+    warnings = literals(server, r"->warning")
+    assert len(warnings) > 7
+    assert [text for text in warnings if not is_named(text)] == []
+
+    program = program_files(package, r"saf_setup/\w+\.py|osticket/setup\.py")
+    codes = set(re.findall(r'"warning",\s*"(\w+)"', program))
+    block = program.split("WARNINGS: Mapping")[1].split("\n}")[0]
+    texts = re.findall(r'^    "\w+": \(\s*"([^"]+)"', block, re.M)
+    assert len(texts) > 6
+    assert [text for text in texts if not is_named(text)] == []
+
+    assert len(codes) > 3
+    assert [code for code in sorted(codes) if code not in TESTS] == []

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
 import build
-from clean import CleanOsTicket
+from clean import VERSIONS, CleanOsTicket
 from computer import Computer
 from world import SUBJECT, World
 
@@ -31,14 +32,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption("--system", default="1.18.5", help="version of osTicket for the clean system")
 
 
-@pytest.fixture(scope="session")
-def world(request: pytest.FixtureRequest, package: Path) -> Iterator[World]:
-    system = CleanOsTicket(request.config.getoption("--system"))
+@contextmanager
+def a_world(system: CleanOsTicket, package: Path) -> Iterator[World]:
     computer = Computer(system, package)
-    computer_down, system_down = computer.down, system.down
-    if system.exists():
-        computer_down()
-        system_down()
+    system.remove_own()
+    computer.down()
     try:
         system.up()
         system.upload(package / "server")
@@ -46,5 +44,20 @@ def world(request: pytest.FixtureRequest, package: Path) -> Iterator[World]:
         computer.up()
         yield World(system, computer)
     finally:
-        computer_down()
-        system_down()
+        computer.down()
+        system.down()
+
+
+@pytest.fixture(scope="session")
+def world(request: pytest.FixtureRequest, package: Path) -> Iterator[World]:
+    with a_world(CleanOsTicket(request.config.getoption("--system")), package) as found:
+        yield found
+
+
+@pytest.fixture(scope="module")
+def nginx(request: pytest.FixtureRequest, package: Path) -> Iterator[World]:
+    version = request.config.getoption("--system")
+    if "nginx" not in VERSIONS["versions"][version]["ports"]:
+        pytest.skip("the web server does not depend on the version; one version is enough")
+    with a_world(CleanOsTicket(version, "nginx"), package) as found:
+        yield found

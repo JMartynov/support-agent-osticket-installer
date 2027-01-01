@@ -10,19 +10,26 @@ has the prefix ``saf-ost-clean-``; nothing else is touched.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import secrets
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
+from typing import IO
 
 HERE = Path(__file__).resolve().parent
 RUN = HERE / ".run"
 VERSIONS = tomllib.loads((HERE / "versions.toml").read_text(encoding="utf-8"))
 WEB = "/var/www/html"
 SERVER = "/opt/support-agent"
+
+
+class InUseError(RuntimeError):
+    """Another run uses this system now. Nothing was touched."""
 
 
 class CleanError(RuntimeError):
@@ -53,8 +60,27 @@ def _docker(
     )
 
 
+def locked(file: Path) -> IO[str] | None:
+    """Held until this program ends, however it ends. None: another one holds it."""
+    stream = file.open("w", encoding="utf-8")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        stream.close()
+        return None
+    return stream
+
+
 class CleanOsTicket:
-    """One original osTicket with its database. ``name`` keeps tests and demo apart."""
+    """One original osTicket with its database. ``name`` keeps tests and demo apart; "nginx" is a
+    test with another web server."""
 
     def __init__(self, version: str, name: str = "test") -> None:
         spec = VERSIONS["versions"][version]
@@ -63,8 +89,11 @@ class CleanOsTicket:
         self.url = f"http://127.0.0.1:{self.port}"
         self.project = f"saf-ost-clean-{name}-{version.replace('.', '-')}"
         self.env_file = RUN / f"{name}-{version}.env"
+        self._lock: IO[str] | None = None
+        self._web = "nginx" if name == "nginx" else "apache"
+        image = "nginx" if name == "nginx" else "server"
         self._images = {
-            "OST_IMAGE": f"saf-ost-clean-server:{version}",
+            "OST_IMAGE": f"saf-ost-clean-{image}:{version}",
             "OST_MARIADB_IMAGE": spec["mariadb_image"],
             "OST_MAILPIT_IMAGE": VERSIONS["mailpit_image"],
         }
@@ -76,16 +105,18 @@ class CleanOsTicket:
                 f"the image of osTicket {self.version} is missing; build it once with"
                 f" 'python docker/stand.py up {self.version}' in adapter-osticket"
             )
+        self._take()
         if self.exists():
             raise CleanError(f"{self.project} exists already; remove it with 'down'")
         docker(
-            *("build", "--quiet", "--build-arg", f"BASE={original}"),
+            *("build", "--quiet", "--build-arg", f"BASE={original}", "--target", self._web),
             *("--tag", self._images["OST_IMAGE"], "--file", str(HERE / "server.Dockerfile")),
             str(HERE),
         )
         RUN.mkdir(exist_ok=True)
         values = {
             **self._images,
+            "OST_SERVE": "serve-nginx" if self._web == "nginx" else "apache2-foreground",
             "OST_WEB_PORT": str(self.port),
             "OST_ADMIN_PASSWORD": secrets.token_urlsafe(18),
             "OST_DB_PASSWORD": secrets.token_urlsafe(18),
@@ -95,13 +126,39 @@ class CleanOsTicket:
         self.compose("up", "--detach", "--wait", "--wait-timeout", "240")
 
     def down(self) -> None:
-        if self.env_file.exists():
-            self.compose("down", "--volumes", "--timeout", "3")
-            self.env_file.unlink()
+        self._must_be_ours()
+        if self.exists():
+            words = ("down", "--volumes", "--remove-orphans", "--timeout", "3")
+            docker("compose", "--project-name", self.project, *words)  # needs no file
+        self.env_file.unlink(missing_ok=True)
 
     def exists(self) -> bool:
         label = f"label=com.docker.compose.project={self.project}"
         return bool(docker("ps", "--all", "--quiet", "--filter", label).strip())
+
+    def remove_own(self) -> None:
+        """Before a run: takes the system for this program, and removes what a stopped run left."""
+        self._take()
+        self.down()
+
+    def _take(self) -> None:
+        """All folders of one user share the lock, because Docker knows each name once."""
+        if self._lock is None:
+            name = f"{self.project}-{getpass.getuser()}.lock"
+            self._lock = locked(Path(tempfile.gettempdir(), name))
+        if self._lock is None:
+            raise InUseError(f"{self.project} is used by another run now. Wait until it has ended")
+
+    def _must_be_ours(self) -> None:
+        label = '{{.Label "com.docker.compose.project.working_dir"}}'
+        of_project = f"label=com.docker.compose.project={self.project}"
+        folders = docker("ps", "--all", "--filter", of_project, "--format", label).split("\n")
+        strange = {folder for folder in folders if folder and Path(folder).resolve() != HERE}
+        if strange:
+            raise CleanError(
+                f"{self.project} belongs to another folder: {', '.join(sorted(strange))}. Wait"
+                " until the run there has ended, or remove it there with 'down'"
+            )
 
     def compose(self, *command: str) -> str:
         return docker(
@@ -176,16 +233,19 @@ def main() -> int:
     )
     parser.add_argument("command", choices=("up", "down"))
     parser.add_argument("version", choices=tuple(VERSIONS["versions"]))
+    parser.add_argument("--name", default="test", help="test, demo or nginx")
     options = parser.parse_args()
-    system = CleanOsTicket(options.version)
+    if options.name not in VERSIONS["versions"][options.version]["ports"]:
+        parser.error(f"there is no system '{options.name}' with osTicket {options.version}")
+    system = CleanOsTicket(options.version, options.name)
     try:
         if options.command == "up":
             system.up()
             print(f"osTicket {options.version} without the plugin: {system.url}/scp/")
         else:
-            system.down()
+            system.remove_own()
             print("removed")
-    except CleanError as error:
+    except (CleanError, InUseError) as error:
         print(f"clean: {error}", file=sys.stderr)
         return 1
     return 0

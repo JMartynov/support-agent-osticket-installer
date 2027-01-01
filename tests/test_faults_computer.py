@@ -10,6 +10,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from computer import PROGRAM
 from world import OFFICE, World, fails, problems, works
 
 pytestmark = pytest.mark.clean
@@ -104,11 +105,12 @@ def test_a_strange_answer_of_the_server(world: World, kind: str) -> None:
 def test_the_contract_does_not_fit(world: World) -> None:
     world.computer.run(f"{PYTHON} fake.py contract >/dev/null 2>&1 & sleep 1.5")
     point_to(world, "http://127.0.0.1:8899")
-    world.computer.run(f"sed -i '/installation_id:/d' {CONFIG}")
+    # the same osTicket as the one that answers here: only its version is wrong
+    world.computer.run(f"sed -i 's/installation_id: .*/installation_id: x/' {CONFIG}")
 
     found = problems(fails(world.computer.program("doctor")))
 
-    assert "same package" in found["This version of the plugin does not fit."]
+    assert "same package" in found["This version of the plugin does not fit."], found
 
 
 @pytest.mark.parametrize(
@@ -230,3 +232,13 @@ def test_claude_is_not_installed(world: World) -> None:
 
     assert "Claude Code is not installed" in text and "https://code.claude.com" in text
     assert "goes on without it" in world.computer.program("setup --with-claude", "y", "1").text
+
+
+def test_an_old_claude(world: World) -> None:
+    """claude_too_old"""
+    make = "mkdir -p old && cat >old/claude && chmod 755 old/claude"
+    assert world.computer.run(make, "#!/bin/sh\necho 2.1.294\n").code == 0
+
+    for command in ("doctor", "start"):
+        text = fails(world.computer.run(f'PATH="$PWD/old:$PATH" {PROGRAM} {command}'))
+        assert "too old to keep to the support tools" in text and "claude update" in text
