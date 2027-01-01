@@ -26,6 +26,9 @@ Copy the folder `server` to the osTicket server. An administrator runs there:
 sudo php setup.php install --allow <address of your computer>
 ```
 
+**Use it only on a test server that you trust:** the script runs osTicket's own files as administrator. Somebody who already controls
+that osTicket could take over the server this way.
+
 It asks before it changes something. At the end it shows a **connection code**. Treat it like a password, and paste it into the
 setup on your computer.
 

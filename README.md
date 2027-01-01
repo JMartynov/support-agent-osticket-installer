@@ -61,6 +61,9 @@ sudo php setup.php check                                         # looks, change
 sudo php setup.php install --allow <address of your computer>    # asks before it changes something
 ```
 
+**Use it only on a test server that you trust:** the script runs osTicket's own files as administrator. Somebody who already controls
+that osTicket could take over the server this way.
+
 At the end it shows a **connection code**. Treat it like a password. On your computer, leave the question for the server empty and paste
 the code.
 
