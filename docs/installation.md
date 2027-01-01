@@ -53,7 +53,7 @@ and for the demo.
 | Windows 10, 64 bit | Prepared, not tested |
 | Ubuntu 24.04 | Tested, as an empty system in Docker |
 | Other Linux systems with glibc | Prepared, not tested |
-| macOS | Prepared, **not tested** |
+| macOS | The installation passes on GitHub's computers. The whole way by hand was **not tested** |
 | Alpine and other systems with musl, 32-bit systems | Refused |
 
 ## Accounts, keys and rights
