@@ -26,6 +26,9 @@ Copy the folder `server` to the osTicket server. An administrator runs there:
 sudo php setup.php install --allow <address of your computer>
 ```
 
+**Use it only on a test server that you trust:** the script runs osTicket's own files as administrator. Somebody who already controls
+that osTicket could take over the server this way.
+
 It asks before it changes something. At the end it shows a **connection code**. Treat it like a password, and paste it into the
 setup on your computer.
 
@@ -53,4 +56,15 @@ All messages, why they appear and what helps: [ERRORS.md](ERRORS.md).
 
 - Text of the tickets goes to Claude, a service of Anthropic. Use made-up tickets until the responsible person has agreed.
 - The key is in the password store of your computer. Other programs that you start could read it there.
-- The software comes without any warranty. The folder `server` has the licence GPL-2.0, everything else MIT.
+
+## Disclaimer
+
+This software is given away free of charge, as is and without warranty. The [licences](LICENSES.md) apply; this text does not limit
+the rights that they grant. No support, updates or availability are promised.
+
+The software uses AI. Results can be wrong, incomplete or unsafe and need review by a person before use. It is not designed
+for emergencies or for medical, legal, financial or other high-risk decisions. You choose which data goes to an AI provider.
+You are responsible for data protection, your accounts and the terms of the connected services.
+
+This is an independent project, neither affiliated with nor endorsed by the owners of the named products. Product names belong to
+their owners and only say what the software works with.

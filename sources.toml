@@ -4,9 +4,9 @@ python = "3.13"
 helpdesk = "osticket"
 
 [projects]
-support-agent-core = "796d79fa55880415c7ac24794aa658fb68e19fdb"
-adapter-osticket = "48ccff3da6ecf23d8159033e8ee7e4ea5e5f7829"
-osticket-ai-bridge = "69aa1752bb964dbccef47c6f55820a7403f4ff81"
+support-agent-core = "19a4f72c88bc715b23c61b14f782dae33c726dbc"
+adapter-osticket = "9970265b8572aebe5e78b840b9dcf69a244ae294"
+osticket-ai-bridge = "6f09a25f555513c5e6c7c219bc63f939817e870a"
 
 [uv]
 version = "0.14.0"

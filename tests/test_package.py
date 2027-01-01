@@ -72,6 +72,8 @@ def test_the_built_package_is_complete(package: Path) -> None:
         if file.is_file() and file.name != "SHA256SUMS"
     }
     assert named == files
-    assert {"install.sh", "install.ps1", "README.md", "ERRORS.md", "LICENSE"} <= set(files)
+    assert {"install.sh", "install.ps1", "README.md", "ERRORS.md", "LICENSE", "LICENSES.md"} <= set(
+        files
+    )
     assert {"server/setup.php", "server/LICENSE", "server/ai-bridge/plugin.php"} <= set(files)
     assert not [name for name in files if "dev-only" in name or name.endswith(".log")]

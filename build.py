@@ -112,6 +112,7 @@ def build(projects: Path, *, new_lock: bool) -> Path:
     for name in ("install.sh", "install.ps1"):
         fill(HERE / "install" / name, target / name)
     shutil.copy(HERE / "install/README.md", target)
+    shutil.copy(HERE / "install/LICENSES.md", target)
     # The same guide, but the package has its own README.
     guide = (HERE / "docs/ERRORS.md").read_text(encoding="utf-8")
     guide = guide.replace("../README.md#without-ssh", "README.md#2-only-if-there-is-no-ssh")
