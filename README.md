@@ -110,7 +110,25 @@ python demo.py                                   # shows the whole way in 11 ste
 | [Rules](AGENTS.md) | For people and coding agents, with five skills |
 | [Text in the package](install/README.md) | The short guide that users get |
 
+## Disclaimer
+
+This software is given away free of charge, as is and without warranty. The [licence](LICENSE) applies; this text does not limit
+the rights that it grants. No support, updates or availability are promised.
+
+The software uses AI. Results can be wrong, incomplete or unsafe and need review by a person before use. It is not designed
+for emergencies or for medical, legal, financial or other high-risk decisions. You choose which data goes to an AI provider.
+You are responsible for data protection, your accounts and the terms of the connected services.
+
+This is an independent project, neither affiliated with nor endorsed by the owners of the named products. Product names belong to
+their owners and only say what the software works with.
+
 ## Licence
 
-MIT. The folder `server` of the package comes from osticket-ai-bridge and has the licence GPL-2.0. The software comes without any
-warranty. osTicket and Claude belong to their owners.
+MIT, see [LICENSE](LICENSE). The folder `server` of the package comes from osticket-ai-bridge and has the licence GPL-2.0;
+the package says so in `LICENSES.md`.
+
+### Licence of contributions
+
+By opening a pull request you offer your contribution under the licence of this repository. Sign off each commit
+(`git commit -s`) to confirm the [Developer Certificate of Origin](https://developercertificate.org/): you may submit this code,
+and your employer or others with rights to it agree. Check generated code for copied parts before you submit it.
