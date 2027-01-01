@@ -104,11 +104,12 @@ def test_a_strange_answer_of_the_server(world: World, kind: str) -> None:
 def test_the_contract_does_not_fit(world: World) -> None:
     world.computer.run(f"{PYTHON} fake.py contract >/dev/null 2>&1 & sleep 1.5")
     point_to(world, "http://127.0.0.1:8899")
-    world.computer.run(f"sed -i '/installation_id:/d' {CONFIG}")
+    # the same osTicket as the one that answers here: only its version is wrong
+    world.computer.run(f"sed -i 's/installation_id: .*/installation_id: x/' {CONFIG}")
 
     found = problems(fails(world.computer.program("doctor")))
 
-    assert "same package" in found["This version of the plugin does not fit."]
+    assert "same package" in found["This version of the plugin does not fit."], found
 
 
 @pytest.mark.parametrize(

@@ -178,6 +178,7 @@ reads it. If there is no password store, it is in a file that only the user can 
 | Threat | What protects | Proved by |
 | --- | --- | --- |
 | Claude is asked for the key | No tool can return it | `test_with_claude.py` |
+| Claude sends ticket text out with a tool of its own, also one that a later version brings | Before each tool, Claude Code asks a program of the setup, which lets only the support tools run. In a terminal Claude does not even get the others | `test_with_claude.py`; core, `test_guide.py` |
 | The code appears on the screen or in a log | It is cut out before it is shown | adapter-osticket, `test_server_setup.py` |
 | A typed server name becomes a command | Strict pattern, list of words, no shell on this computer | adapter-osticket, `test_server_setup.py` |
 | A changed package or download | Checksums, checked before use | `test_install_unix.py`, `test_install_windows.py` |
@@ -205,6 +206,8 @@ What remains: another program of the same user could ask the password store too.
 | Ubuntu 24.04 | Tested, empty system in Docker |
 | macOS 13 or later | **Not tested**: written and in the pipeline, but no run on a Mac yet |
 | Terminal with Claude Code | Tested |
+| osTicket behind Apache | Tested with each version |
+| osTicket behind Nginx with PHP-FPM | Tested with 1.18.5 |
 | VS Code and JetBrains with Claude Code | **Not tested**: the folder has the files that they read |
 
 ## Tests
