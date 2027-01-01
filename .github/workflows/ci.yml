@@ -34,7 +34,9 @@ jobs:
         env:
           TOKEN: ${{ secrets.SOURCES_READ_TOKEN }}
         run: |
+          TOKEN=$(printf %s "$TOKEN" | tr -d '[:space:]')  # a pasted key can end with a line break
           if [ -n "$TOKEN" ]; then
+            echo "::add-mask::$TOKEN"
             export GIT_CONFIG_COUNT=1
             export GIT_CONFIG_KEY_0="url.https://x-access-token:$TOKEN@github.com/.insteadOf"
             export GIT_CONFIG_VALUE_0=https://github.com/
