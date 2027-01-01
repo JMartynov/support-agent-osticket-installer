@@ -10,7 +10,7 @@ Set them in the terminal before you start the install script.
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `SUPPORT_AGENT_HOME` | Folder for the program, its settings and its log. Needs 600 MB | `support-agent` in your user folder |
-| `HTTPS_PROXY` | The proxy of your company, for the downloads, such as `http://proxy.example.com:8080` | None |
+| `HTTPS_PROXY` | The proxy of your company, for the downloads only. osTicket is called directly and through no proxy. Such as `http://proxy.example.com:8080` | None |
 | `SSL_CERT_FILE` | File with the certificate of your company, if it checks HTTPS traffic. Ubuntu and macOS | The certificates of the system |
 | `SUPPORT_AGENT_ALLOW_ROOT` | `install.sh` only: allows the installation as root. For tests in containers; leave it alone otherwise | Root is refused |
 

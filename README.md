@@ -17,7 +17,7 @@ the MCP server (the program that gives Claude its tools) on your computer, and a
 | "Somebody must have answered this before" | `Is there an article about this?` | It searches the FAQ of osTicket and the ticket history |
 | "Writing replies takes long" | `Draft a reply that asks for the missing data` | You get a text. **You** copy and send it |
 | "The second level asks for the same facts again" | `Write a note for the second level` | An internal note with the facts, after you have said yes |
-| "I only want to see it first" | [`python demo.py`](docs/quick-start.md#without-a-helpdesk-the-demo) | The whole way on made-up data, with Docker |
+| "I only want to see it first" | [`python demo.py`](docs/quick-start.md#without-a-helpdesk-the-demo) | The whole way on made-up data. Needs Docker and [one preparation](docs/quick-start.md#without-a-helpdesk-the-demo) |
 | "An AI must not do harm" | [What protects you](docs/ARCHITECTURE.md#claude-and-secrets) | See the next line |
 
 **What it never does:** write to a customer, change a ticket, or open a ticket that you did not choose for the test.
@@ -25,7 +25,7 @@ the MCP server (the program that gives Claude its tools) on your computer, and a
 ## What you need
 
 - A **test copy** of osTicket 1.16, 1.17 or 1.18 with PHP 8.1 or later, and a backup of it
-- No e-mail from this copy to real customers. The check on the server warns you, and
+- No e-mail from this copy to real customers, and none fetched from their mailbox. The check on the server warns you, and
   [this page](docs/ERRORS.md#a-test-copy-must-not-write-to-real-customers) says how to switch it off
 - Access to its server as administrator: SSH, or a person who runs one command for you
 - A computer with Windows 10 or later, Ubuntu or macOS, and about 600 MB of space

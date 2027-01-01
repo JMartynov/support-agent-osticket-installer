@@ -199,7 +199,8 @@ python build.py --folder ..
 
 ### demo.py
 
-Shows the whole way on made-up data. It needs the built package and Docker.
+Shows the whole way on made-up data. It needs Docker, the built package, and once
+[the image of the original osTicket](quick-start.md#without-a-helpdesk-the-demo).
 
 | Option | What it does |
 | --- | --- |

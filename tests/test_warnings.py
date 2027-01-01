@@ -110,13 +110,14 @@ def test_what_somebody_changed_in_osticket(world: World, code: str) -> None:
 
 
 def test_every_address_may_connect(world: World) -> None:
-    read = "SELECT value FROM ost_config WHERE `key`='allowed_ips'"
-    before = world.system.rows(read)[0][0]
+    # osTicket can keep settings of an instance that was removed before: each row gets its own back.
+    rows = world.system.rows("SELECT id, value FROM ost_config WHERE `key`='allowed_ips'")
     world.system.rows(SETTING.format("allowed_ips", "*"))
     try:
         doctor(world, "The plugin accepts connections from every address", "Allowed addresses")
     finally:
-        world.system.rows(SETTING.format("allowed_ips", before))
+        for number, value in rows:
+            world.system.rows(f"UPDATE ost_config SET value='{value}' WHERE id={number}")
 
 
 @pytest.mark.parametrize(
@@ -130,11 +131,12 @@ def test_the_version_of_osticket(world: World, version: str, what: str, advice: 
     if not world.system.version.startswith("1.18"):
         pytest.skip("another series is a problem, not a warning")
     file = f"{WEB}/bootstrap.php"
-    world.system.shell(f"cp {file} /tmp/b && {VERSION.format(version)} {file}")
+    # PHP looks only every two seconds whether a file has changed.
+    world.system.shell(f"cp {file} /tmp/b && {VERSION.format(version)} {file} && sleep 3")
     try:
         doctor(world, what, advice)
     finally:
-        world.system.shell(f"cp /tmp/b {WEB}/bootstrap.php")
+        world.system.shell(f"cp /tmp/b {WEB}/bootstrap.php && sleep 3")
 
 
 def test_no_test_ticket_was_chosen(world: World) -> None:

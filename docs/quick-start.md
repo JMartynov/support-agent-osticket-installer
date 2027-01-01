@@ -120,13 +120,25 @@ It says what is left to do on the server. Everything about it: [removal](install
 
 ## Without a helpdesk: the demo
 
+The demo needs Docker, the built package, and once an image with the original osTicket, which another project builds:
+
+```bash
+git clone https://github.com/JMartynov/support-agent-core.git ../support-agent-core
+git clone https://github.com/JMartynov/adapter-osticket.git ../adapter-osticket
+cd ../adapter-osticket
+uv run python docker/stand.py up 1.18.5
+uv run python docker/stand.py down 1.18.5
+cd ../support-agent-osticket-installer
+```
+
+Then, each time:
+
 ```bash
 python demo.py
 ```
 
-The demo needs Docker and the built package. It starts an original osTicket with one made-up ticket on your computer, and shows the whole
-way
-in 11 steps: look, install, connect, repair, remove. Everything lies in the folder `.demo`. If you stop in the middle:
+On Ubuntu and macOS the command is often `python3`. The demo starts an original osTicket with one made-up ticket on your computer, and shows the whole
+way in 11 steps: look, install, connect, repair, remove. Everything lies in the folder `.demo`. If you stop in the middle:
 `python demo.py --cleanup`.
 
 ## If something does not work

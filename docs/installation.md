@@ -30,6 +30,7 @@ Claude Code can also be installed later. Without it you can connect the helpdesk
 | PHP, also for the command line | 8.1 to 8.4 | `php --version` |
 | PHP modules, HTTPS, space | [List of the plugin](https://github.com/JMartynov/osticket-ai-bridge/blob/main/docs/installation.md#what-you-need) | `sudo php setup.php check` says what is missing |
 | No e-mail from the copy to real customers | | The check warns. [How to switch it off](ERRORS.md#a-test-copy-must-not-write-to-real-customers) |
+| No e-mail fetched by the copy. It could take real messages out of the mailbox of your real helpdesk | | The check does **not** look at this. In osTicket: Admin Panel > Emails, switch off fetching for each address |
 
 **For the way over SSH:** the program `ssh` on your computer (`ssh -V`). Windows 10 and later, Ubuntu and macOS usually have it.
 
@@ -184,7 +185,9 @@ Then, in this order:
 
 1. On the server: `sudo php ~/support-agent-setup/server/setup.php remove`. After that, delete the folder `support-agent-setup` there.
    Installed by hand? Use the folder that was copied.
-2. On your computer, delete the folder `support-agent` in your user folder. That removes the program with its Python.
+2. On your computer, delete the folder `support-agent` in your user folder. That removes the program with its Python. **Is HubSpot
+   connected too?** It uses the same folder: first run `support-agent undo --helpdesk hubspot` and delete its key in HubSpot, or keep
+   the folder.
 
 **What stays:** the notes in the tickets, the folder where you unpacked the package, and Claude Code. The installer does not add itself to
 the search path.

@@ -5,8 +5,8 @@ helpdesk = "osticket"
 
 [projects]
 support-agent-core = "19a4f72c88bc715b23c61b14f782dae33c726dbc"
-adapter-osticket = "46cba7f593332c087da7b20383b2b68c07241642"
-osticket-ai-bridge = "ae2faabd2f226b0cdd4155dbaeaa8543b9c5a81a"
+adapter-osticket = "9970265b8572aebe5e78b840b9dcf69a244ae294"
+osticket-ai-bridge = "6f09a25f555513c5e6c7c219bc63f939817e870a"
 
 [uv]
 version = "0.14.0"
